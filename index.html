@@ -31,7 +31,12 @@
       }
     };
   </script>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_...";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+</script>
   <style>
     body {
       font-family: 'Cairo', system-ui, sans-serif;
@@ -1157,5 +1162,49 @@
     // Initial View
     switchView('login');
   </script>
+  // 1) إنشاء أو تحديث الغرفة (للمعلمة)
+async function createOrSyncRoom(code) {
+  const cleanCode = code.trim().toUpperCase();
+  const { error } = await sb
+    .from("rooms")
+    .upsert({ code: cleanCode, status: "active", updated_at: new Date().toISOString() });
+  if (error) throw error;
+  return cleanCode;
+}
+
+// 2) دخول الطالبة بعد التحقق من وجود الغرفة
+async function joinRoomAsStudent(code, studentName) {
+  const cleanCode = code.trim().toUpperCase();
+  const { data: room, error: roomErr } = await sb
+    .from("rooms")
+    .select("code, status")
+    .eq("code", cleanCode)
+    .maybeSingle();
+
+  if (roomErr || !room) throw new Error("الغرفة غير موجودة");
+
+  const { error: studentErr } = await sb
+    .from("students")
+    .insert({ room_code: cleanCode, name: studentName.trim() });
+  if (studentErr) throw studentErr;
+}
+
+// 3) الاستماع اللحظي لقائمة الطالبات وحالة الغرفة
+function subscribeRoomSync(code, onStudentsChange, onRoomChange) {
+  const cleanCode = code.trim().toUpperCase();
+  return sb
+    .channel("room-" + cleanCode)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "students", filter: `room_code=eq.${cleanCode}` },
+      () => onStudentsChange?.()
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "rooms", filter: `code=eq.${cleanCode}` },
+      (payload) => onRoomChange?.(payload.new)
+    )
+    .subscribe();
+}
 </body>
 </html>
