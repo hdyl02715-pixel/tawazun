@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة توازن | إدارة الجلسات الصفية</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font: Cairo & Tajawal for crisp Arabic typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              950: '#090e1a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+      background-color: #090e1a;
+      color: #f1f5f9;
+    }
+    /* Custom scrollbar for logs and chat */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.8);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 1);
+    }
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .animate-pulse-soft {
+      animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Background subtle gradients -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-emerald-600/10 blur-3xl"></div>
+    <div class="absolute top-1/2 -left-40 h-96 w-96 rounded-full bg-cyan-600/10 blur-3xl"></div>
+    <div class="absolute -bottom-40 right-1/3 h-96 w-96 rounded-full bg-indigo-600/10 blur-3xl"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 shadow-lg shadow-emerald-500/20">
+          <!-- Balance Scale / Tawazun Icon -->
+          <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m-7-4l3-7 3 7H5zm8 0l3-7 3 7h-6zM4 7h16" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">منصة توازن</h1>
+          <p class="text-[11px] font-medium text-slate-400">إدارة الجلسات الصفية والمتابعة الذكية</p>
+        </div>
+      </div>
+
+      <!-- Header Right Actions -->
+      <div id="header-user-info" class="hidden items-center gap-3">
+        <div class="hidden sm:flex flex-col items-end">
+          <span id="header-user-name" class="text-sm font-bold text-slate-200"></span>
+          <span id="header-room-badge" class="text-xs text-emerald-400 font-semibold"></span>
+        </div>
+        <button id="btn-logout" type="button"
+          class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 hover:text-white active:scale-95">
+          تسجيل الخروج
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+
+    <!-- ==================== 1. LOGIN / ROLE SWITCHER VIEW ==================== -->
+    <section id="view-login" class="mx-auto max-w-lg py-6 sm:py-10">
+      <div class="mb-6 text-center">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-soft"></span>
+          نظام غرف معزولة لكل معلمة
+        </span>
+        <h2 class="mt-4 text-2xl sm:text-3xl font-extrabold text-white">مرحباً بكِ في منصة توازن</h2>
+        <p class="mt-2 text-sm text-slate-400">
+          اختاري نوع الدخول لبدء الحصة أو الانضمام إلى غرفة صفية نشطة.
+        </p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-2xl shadow-black/40 backdrop-blur">
+        <!-- Role Tabs -->
+        <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-950/80 p-1.5 border border-slate-800/80 mb-6">
+          <button id="tab-teacher" type="button"
+            class="rounded-lg py-2.5 text-sm font-bold transition-all bg-gradient-to-r from-emerald-600 to-cyan-600 text-white shadow-md">
+            دخول المعلمة
+          </button>
+          <button id="tab-student" type="button"
+            class="rounded-lg py-2.5 text-sm font-bold transition-all text-slate-400 hover:text-slate-200">
+            دخول الطالبة
+          </button>
+        </div>
+
+        <!-- Alert Box (Inline, no alert()) -->
+        <div id="login-alert" class="hidden mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-sm font-medium text-rose-200"></div>
+
+        <!-- Teacher Login Form -->
+        <form id="form-teacher-login" class="space-y-4">
+          <div>
+            <label for="teacher-name" class="block text-xs font-semibold text-slate-300 mb-1.5">اسم المعلمة</label>
+            <input id="teacher-name" type="text" required placeholder="مثال: أ. نورة العتيبي"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="teacher-room" class="block text-xs font-semibold text-slate-300 mb-1.5">رمز الغرفة (Room Code)</label>
+              <input id="teacher-room" type="text" required placeholder="مثال: MATH-101"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm uppercase text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+            </div>
+            <div>
+              <label for="teacher-pin" class="block text-xs font-semibold text-slate-300 mb-1.5">رمز الحماية PIN (4 أرقام فأكثر)</label>
+              <input id="teacher-pin" type="password" inputmode="numeric" minlength="4" required placeholder="••••"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            عند فتح الغرفة لأول مرة يُحفظ رمز <span class="text-emerald-400 font-semibold">PIN</span> الخاص بها لحماية لوحة التحكم ومنع مسح السجلات إلا بتأكيدك.
+          </p>
+          <button type="submit"
+            class="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:from-emerald-500 hover:to-cyan-500 active:scale-[0.98]">
+            فتح لوحة المعلمة
+          </button>
+        </form>
+
+        <!-- Student Login Form -->
+        <form id="form-student-login" class="hidden space-y-4">
+          <div>
+            <label for="student-name" class="block text-xs font-semibold text-slate-300 mb-1.5">اسم الطالبة</label>
+            <input id="student-name" type="text" required placeholder="مثال: سارة محمد"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20" />
+          </div>
+          <div>
+            <label for="student-room" class="block text-xs font-semibold text-slate-300 mb-1.5">رمز الغرفة (المعطى من المعلمة)</label>
+            <input id="student-room" type="text" required placeholder="مثال: MATH-101"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm uppercase text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20" />
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-[11px] text-slate-400">
+            لا يمكن للطالبة الدخول إلا إذا كانت المعلمة قد <span class="text-emerald-400 font-semibold">بدأت الجلسة</span> لهذا الرمز.
+          </div>
+          <button type="submit"
+            class="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-cyan-600/20 transition hover:from-cyan-500 hover:to-indigo-500 active:scale-[0.98]">
+            الانضمام إلى الجلسة
+          </button>
+        </form>
+      </div>
+
+      <!-- Transparency Note Footer -->
+      <div class="mt-6 rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5 text-center text-xs text-slate-400">
+        ملاحظة تقنية: رصد المتصفح يُعد مؤشر متابعة داخل الجلسة وليس رقابة مطلقة على التطبيقات أو الأجهزة الأخرى.
+      </div>
+    </section>
+
+    <!-- ==================== 2. TEACHER DASHBOARD VIEW ==================== -->
+    <section id="view-teacher" class="hidden space-y-6">
+      <!-- Top Summary & Controls Banner -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h2 class="text-xl font-extrabold text-white">لوحة المعلمة</h2>
+              <span id="teacher-session-badge" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-400">
+              <span>المعلمة: <strong id="display-teacher-name" class="text-slate-200"></strong></span>
+              <span>•</span>
+              <span>رمز الغرفة: <strong id="display-teacher-room" class="font-mono text-emerald-400"></strong></span>
+            </div>
+          </div>
+
+          <!-- Teacher-ONLY Session Controls -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-start-session" type="button"
+              class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-500 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+              بدء الجلسة
+            </button>
+            <button id="btn-end-session" type="button"
+              class="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-600/20 transition hover:bg-amber-500 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"/></svg>
+              إنهاء الجلسة
+            </button>
+            <button id="btn-open-clear-modal" type="button"
+              class="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm font-bold text-rose-300 transition hover:bg-rose-500/20 active:scale-95">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              مسح السجل
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800/80">
+          <div class="rounded-xl bg-slate-950/70 p-3 border border-slate-800/70">
+            <p class="text-[11px] text-slate-400">إجمالي الأحداث</p>
+            <p id="stat-total" class="text-xl font-extrabold text-white mt-0.5">0</p>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 p-3 border border-emerald-500/20">
+            <p class="text-[11px] text-emerald-400">تنقل مصرح</p>
+            <p id="stat-allowed" class="text-xl font-extrabold text-emerald-300 mt-0.5">0</p>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 p-3 border border-cyan-500/20">
+            <p class="text-[11px] text-cyan-400">تأكيد حضور</p>
+            <p id="stat-checkin" class="text-xl font-extrabold text-cyan-300 mt-0.5">0</p>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 p-3 border border-rose-500/20">
+            <p class="text-[11px] text-rose-400">خروج غير مصرح</p>
+            <p id="stat-exit" class="text-xl font-extrabold text-rose-300 mt-0.5">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transparency Banner -->
+      <div class="flex items-start gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3.5 text-xs sm:text-sm text-indigo-200">
+        <svg class="h-5 w-5 shrink-0 text-indigo-400 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p><strong>ملاحظة تقنية:</strong> رصد المتصفح يُعد مؤشر متابعة داخل الجلسة وليس رقابة مطلقة على التطبيقات أو الأجهزة الأخرى.</p>
+      </div>
+
+      <!-- Main Grid: Live Log + Teacher AI Assistant -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Live Activity Log (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 shadow-xl overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+            <div class="flex items-center gap-2.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse-soft"></span>
+              <h3 class="text-base font-bold text-white">دفتر المتابعة الفوري</h3>
+            </div>
+            <span class="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300">
+              معزول للغرفة الحالية
+            </span>
+          </div>
+
+          <div id="teacher-logs-list" class="custom-scroll flex-1 space-y-2.5 p-4 max-h-[460px] overflow-y-auto">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Teacher AI Assistant (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 shadow-xl overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-800 bg-gradient-to-l from-indigo-950/60 to-slate-900 px-5 py-4">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-white">مساعد الذكاء الاصطناعي للمعلمة</h3>
+                <p class="text-[11px] text-slate-400">توليد ألعاب صفية وتلخيص الدروس</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Prompts -->
+          <div class="flex flex-wrap gap-1.5 border-b border-slate-800/80 bg-slate-950/40 px-4 py-2.5">
+            <button type="button" data-ai-prompt="اقترحي لعبة صفية سريعة لمدة 5 دقائق لدرس الكسور في الرياضيات"
+              class="ai-quick-btn rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-indigo-500/50 hover:text-indigo-200 transition">
+              🎮 لعبة صفية سريعة
+            </button>
+            <button type="button" data-ai-prompt="لخّصي درس دورة الماء في الطبيعة في 4 نقاط سهلة للطالبات"
+              class="ai-quick-btn rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-indigo-500/50 hover:text-indigo-200 transition">
+              📝 تلخيص درس
+            </button>
+          </div>
+
+          <!-- Chat Messages -->
+          <div id="ai-chat-messages" class="custom-scroll flex-1 space-y-3 p-4 max-h-[300px] min-h-[240px] overflow-y-auto">
+            <div class="rounded-xl rounded-tr-none bg-slate-800/80 border border-slate-700/70 p-3 text-sm text-slate-200 leading-relaxed">
+              أهلاً بكِ يا أستاذة! اكتبي عنوان الدرس وسأساعدكِ فوراً في إعداد <strong>لعبة صفية تفاعلية</strong> أو <strong>ملخص مبسّط</strong>.
+            </div>
+          </div>
+
+          <!-- Chat Input -->
+          <form id="form-ai-chat" class="border-t border-slate-800 bg-slate-950/50 p-3">
+            <div class="flex gap-2">
+              <input id="ai-chat-input" type="text" required placeholder="مثال: صممي سؤالين لدرس التمثيل البياني..."
+                class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              <button id="btn-ai-send" type="submit"
+                class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-500 active:scale-95 disabled:opacity-50">
+                إرسال
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. STUDENT DASHBOARD VIEW ==================== -->
+    <section id="view-student" class="hidden space-y-6">
+      <!-- Student Header Banner -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-xl font-extrabold text-white">واجهة الطالبة</h2>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-soft"></span>
+                متصلة بالجلسة النشطة
+              </span>
+            </div>
+            <p class="mt-1 text-sm text-slate-400">
+              الطالبة: <strong id="display-student-name" class="text-slate-200"></strong>
+              • الغرفة: <strong id="display-student-room" class="font-mono text-cyan-400"></strong>
+            </p>
+          </div>
+          <!-- Notice: Student has NO start/end or delete log buttons -->
+          <div class="rounded-xl border border-slate-700/80 bg-slate-950/60 px-3.5 py-2 text-xs text-slate-400">
+            التحكم بالجلسة والسجل بيد المعلمة فقط
+          </div>
+        </div>
+      </div>
+
+      <!-- Grace Window Active Indicator -->
+      <div id="grace-window-banner" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="h-3 w-3 rounded-full bg-emerald-400 animate-pulse"></div>
+          <p class="text-sm font-semibold text-emerald-200">
+            نافذة التنقل المصرح نشطة (<span id="grace-resource-name"></span>) — لن يُسجَّل إنذار خروج خلال <span id="grace-seconds">5</span> ثوانٍ.
+          </p>
+        </div>
+        <button id="btn-confirm-return" type="button"
+          class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500 active:scale-95 transition">
+          تأكيد العودة من المصدر
+        </button>
+      </div>
+
+      <!-- Return button visible after opening any resource even after grace timer expires -->
+      <div id="return-reminder-bar" class="hidden rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs sm:text-sm text-cyan-200">
+          فتحتِ سابقاً المصدر: <strong id="last-resource-opened"></strong>. عند الانتهاء، اضغطي لتسجيل عودتك بوضوح للمعلمة.
+        </p>
+        <button id="btn-confirm-return-alt" type="button"
+          class="rounded-xl bg-cyan-600 px-4 py-2 text-xs font-bold text-white hover:bg-cyan-500 active:scale-95 transition">
+          تأكيد العودة من المصدر
+        </button>
+      </div>
+
+      <!-- Approved Educational Resources -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl">
+        <div class="mb-5">
+          <h3 class="text-lg font-extrabold text-white">المصادر التعليمية المعتمدة</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            استخدمي هذه الأزرار للدخول إلى المنصات التعليمية؛ يُسجَّل التنقل تلقائياً كـ <span class="text-emerald-400 font-semibold">تنقل مصرح</span> بدون إنذار خروج.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Madrasati -->
+          <button type="button" data-resource-name="منصة مدرستي" data-resource-url="https://schools.madrasati.sa"
+            class="resource-btn group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-right transition hover:border-emerald-500/50 hover:bg-slate-800/80 active:scale-[0.98]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 mb-3 group-hover:scale-105 transition">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+            </div>
+            <span class="text-base font-bold text-white">منصة مدرستي</span>
+            <span class="mt-1 text-xs text-slate-400">الواجبات والدروس الرسمية</span>
+          </button>
+
+          <!-- Kutby -->
+          <button type="button" data-resource-name="كتبي" data-resource-url="https://ktby.net"
+            class="resource-btn group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-right transition hover:border-cyan-500/50 hover:bg-slate-800/80 active:scale-[0.98]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 mb-3 group-hover:scale-105 transition">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </div>
+            <span class="text-base font-bold text-white">كتبي</span>
+            <span class="mt-1 text-xs text-slate-400">تصفح الكتب المدرسية</span>
+          </button>
+
+          <!-- IEN Portal -->
+          <button type="button" data-resource-name="بوابة عين" data-resource-url="https://ien.edu.sa"
+            class="resource-btn group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-right transition hover:border-indigo-500/50 hover:bg-slate-800/80 active:scale-[0.98]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 mb-3 group-hover:scale-105 transition">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </div>
+            <span class="text-base font-bold text-white">بوابة عين</span>
+            <span class="mt-1 text-xs text-slate-400">الدروس المرئية والمحتوى</span>
+          </button>
+
+          <!-- Hulul -->
+          <button type="button" data-resource-name="حلول الدراسي" data-resource-url="https://hulul.online"
+            class="resource-btn group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-right transition hover:border-amber-500/50 hover:bg-slate-800/80 active:scale-[0.98]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 mb-3 group-hover:scale-105 transition">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            </div>
+            <span class="text-base font-bold text-white">حلول الدراسي</span>
+            <span class="mt-1 text-xs text-slate-400">المساعدة في المراجعة والحلول</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Check-in & Demo Controls Card -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 flex items-center justify-between gap-4">
+          <div>
+            <h4 class="text-sm font-bold text-white">نبضات التحقق من الحضور</h4>
+            <p class="text-xs text-slate-400 mt-1">
+              يظهر تنبيه دوري تلقائي أثناء الحصة لتأكيد متابعتكِ للدرس.
+            </p>
+          </div>
+          <button id="btn-trigger-checkin" type="button"
+            class="shrink-0 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-300 transition hover:bg-cyan-500/20 active:scale-95">
+            تجربة التنبيه الآن
+          </button>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-5 text-xs text-slate-400 leading-relaxed flex items-center">
+          ملاحظة تقنية: رصد المتصفح يُعد مؤشر متابعة داخل الجلسة وليس رقابة مطلقة على التطبيقات أو الأجهزة الأخرى.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS (No native alert/confirm) ==================== -->
+
+  <!-- Clear Logs PIN Confirmation Modal (Teacher Only) -->
+  <div id="modal-clear-pin" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+      <h3 class="text-lg font-extrabold text-white">تأكيد مسح السجل</h3>
+      <p class="mt-2 text-xs text-slate-400 leading-relaxed">
+        أدخلي رمز الحماية <span class="text-rose-400 font-bold">PIN</span> لمسح سجل الغرفة الحالية فقط (<span id="modal-clear-room-code" class="font-mono text-slate-200"></span>). لا يؤثر هذا على غرف المعلمات الأخريات.
+      </p>
+      <div id="clear-pin-error" class="hidden mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"></div>
+      <form id="form-confirm-clear" class="mt-4 space-y-4">
+        <input id="confirm-clear-pin-input" type="password" inputmode="numeric" required placeholder="أدخلي رمز PIN"
+          class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-rose-500 focus:outline-none" />
+        <div class="flex gap-2.5">
+          <button type="submit" class="flex-1 rounded-xl bg-rose-600 py-2.5 text-sm font-bold text-white hover:bg-rose-500 transition">
+            تأكيد المسح
+          </button>
+          <button id="btn-cancel-clear" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-sm font-bold text-slate-300 hover:bg-slate-700 transition">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Student Periodic Check-In Modal -->
+  <div id="modal-checkin" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-cyan-500/40 bg-slate-900 p-6 text-center shadow-2xl shadow-cyan-500/10">
+      <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-400">
+        <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+      </div>
+      <h3 class="text-xl font-extrabold text-white">هل ما زلتِ متابعة للدرس؟</h3>
+      <p class="mt-2 text-xs text-slate-400">
+        اضغطي على الزر أدناه لتسجيل حضوركِ الفوري لدى المعلمة.
+      </p>
+      <button id="btn-checkin-confirm" type="button"
+        class="mt-5 w-full rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 py-3 text-sm font-bold text-white shadow-lg hover:from-cyan-500 hover:to-emerald-500 active:scale-95 transition">
+        نعم، أنا متواجدة
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-2.5 text-sm font-semibold text-white shadow-2xl backdrop-blur transition-all"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /**
+     * Storage Keys & Architecture:
+     * Structured cleanly so localStorage can be swapped with Supabase tables:
+     * - `sessions`: { room_code, session_id, teacher_name, pin, is_active, started_at, ended_at }
+     * - `events`:   { id, room_code, session_id, actor_role, actor_name, type, message, created_at }
+     */
+    const STORAGE_KEY_SESSIONS = 'tawazun_sessions_v1';
+    const STORAGE_KEY_EVENTS   = 'tawazun_events_v1';
+
+    // Current app state
+    const state = {
+      role: null,        // 'teacher' | 'student'
+      userName: '',
+      roomCode: '',
+      allowExitUntil: 0, // Grace window timestamp for approved resource navigation
+      graceTimer: null,
+      checkInInterval: null,
+      lastResourceOpened: ''
+    };
+
+    // ==================== Utility Functions ====================
+    function loadSessions() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_SESSIONS) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveSessions(sessions) {
+      localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(sessions));
+    }
+
+    function loadAllEvents() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_EVENTS) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveAllEvents(events) {
+      localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
+    }
+
+    function generateId() {
+      return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function formatTime(isoString) {
+      try {
+        return new Date(isoString).toLocaleTimeString('ar-SA', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      } catch {
+        return '';
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function showLoginAlert(msg) {
+      const el = document.getElementById('login-alert');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideLoginAlert() {
+      document.getElementById('login-alert').classList.add('hidden');
+    }
+
+    // ==================== Event Logging ====================
+    function logEvent({ roomCode, sessionId, actorRole, actorName, type, message }) {
+      const events = loadAllEvents();
+      events.unshift({
+        id: generateId(),
+        room_code: roomCode,
+        session_id: sessionId || null,
+        actor_role: actorRole,
+        actor_name: actorName,
+        type, // 'allowed' | 'checkin' | 'exit' | 'admin'
+        message,
+        created_at: new Date().toISOString()
+      });
+      // Keep last 500 events across rooms
+      saveAllEvents(events.slice(0, 500));
+
+      if (state.role === 'teacher' && state.roomCode === roomCode) {
+        renderTeacherDashboard();
+      }
+    }
+
+    // ==================== View Switching ====================
+    function switchView(viewName) {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-teacher').classList.add('hidden');
+      document.getElementById('view-student').classList.add('hidden');
+
+      const headerInfo = document.getElementById('header-user-info');
+      if (viewName === 'login') {
+        document.getElementById('view-login').classList.remove('hidden');
+        headerInfo.classList.add('hidden');
+        headerInfo.classList.remove('flex');
+      } else {
+        document.getElementById('view-' + viewName).classList.remove('hidden');
+        headerInfo.classList.remove('hidden');
+        headerInfo.classList.add('flex');
+        document.getElementById('header-user-name').textContent = state.userName;
+        document.getElementById('header-room-badge').textContent =
+          (state.role === 'teacher' ? 'المعلمة • غرفة ' : 'طالبة • غرفة ') + state.roomCode;
+      }
+    }
+
+    // ==================== Login Tabs & Handlers ====================
+    const tabTeacher = document.getElementById('tab-teacher');
+    const tabStudent = document.getElementById('tab-student');
+    const formTeacher = document.getElementById('form-teacher-login');
+    const formStudent = document.getElementById('form-student-login');
+
+    tabTeacher.addEventListener('click', () => {
+      hideLoginAlert();
+      tabTeacher.className = 'rounded-lg py-2.5 text-sm font-bold transition-all bg-gradient-to-r from-emerald-600 to-cyan-600 text-white shadow-md';
+      tabStudent.className = 'rounded-lg py-2.5 text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+      formTeacher.classList.remove('hidden');
+      formStudent.classList.add('hidden');
+    });
+
+    tabStudent.addEventListener('click', () => {
+      hideLoginAlert();
+      tabStudent.className = 'rounded-lg py-2.5 text-sm font-bold transition-all bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-md';
+      tabTeacher.className = 'rounded-lg py-2.5 text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+      formStudent.classList.remove('hidden');
+      formTeacher.classList.add('hidden');
+    });
+
+    // Teacher Login Submit
+    formTeacher.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideLoginAlert();
+
+      const name = document.getElementById('teacher-name').value.trim();
+      const roomCode = document.getElementById('teacher-room').value.trim().toUpperCase();
+      const pin = document.getElementById('teacher-pin').value.trim();
+
+      if (pin.length < 4) {
+        showLoginAlert('يجب أن يتكون رمز الحماية PIN من 4 أرقام/أحرف على الأقل.');
+        return;
+      }
+
+      const sessions = loadSessions();
+      if (sessions[roomCode]) {
+        if (sessions[roomCode].pin !== pin) {
+          showLoginAlert('رمز الحماية PIN غير صحيح لهذه الغرفة.');
+          return;
+        }
+        sessions[roomCode].teacher_name = name;
+      } else {
+        sessions[roomCode] = {
+          room_code: roomCode,
+          session_id: null,
+          teacher_name: name,
+          pin,
+          is_active: false,
+          started_at: null,
+          ended_at: null
+        };
+      }
+      saveSessions(sessions);
+
+      state.role = 'teacher';
+      state.userName = name;
+      state.roomCode = roomCode;
+
+      switchView('teacher');
+      renderTeacherDashboard();
+      showToast('تم فتح لوحة المعلمة بنجاح');
+    });
+
+    // Student Login Submit
+    formStudent.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideLoginAlert();
+
+      const name = document.getElementById('student-name').value.trim();
+      const roomCode = document.getElementById('student-room').value.trim().toUpperCase();
+      const sessions = loadSessions();
+      const room = sessions[roomCode];
+
+      if (!room) {
+        showLoginAlert('الغرفة غير موجودة. تأكدي من رمز الغرفة الصحيح من المعلمة.');
+        return;
+      }
+
+      if (!room.is_active) {
+        showLoginAlert('عذراً، الجلسة مغلقة أو لم تبدأ بعد. لا يمكن الدخول إلا بعد بدء الجلسة من قِبل المعلمة.');
+        return;
+      }
+
+      state.role = 'student';
+      state.userName = name;
+      state.roomCode = roomCode;
+
+      document.getElementById('display-student-name').textContent = name;
+      document.getElementById('display-student-room').textContent = roomCode;
+
+      logEvent({
+        roomCode,
+        sessionId: room.session_id,
+        actorRole: 'student',
+        actorName: name,
+        type: 'allowed',
+        message: 'دخول إلى الجلسة الصفية'
+      });
+
+      switchView('student');
+      startStudentCheckInTimer();
+      showToast('تم الانضمام إلى الجلسة بنجاح');
+    });
+
+    // Logout
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      stopStudentCheckInTimer();
+      clearInterval(state.graceTimer);
+      state.role = null;
+      state.userName = '';
+      state.roomCode = '';
+      state.allowExitUntil = 0;
+      document.getElementById('grace-window-banner').classList.add('hidden');
+      document.getElementById('return-reminder-bar').classList.add('hidden');
+      switchView('login');
+    });
+
+    // ==================== Teacher Dashboard Logic ====================
+    function renderTeacherDashboard() {
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+      if (!room) return;
+
+      document.getElementById('display-teacher-name').textContent = room.teacher_name;
+      document.getElementById('display-teacher-room').textContent = room.room_code;
+
+      const badge = document.getElementById('teacher-session-badge');
+      const btnStart = document.getElementById('btn-start-session');
+      const btnEnd = document.getElementById('btn-end-session');
+
+      if (room.is_active) {
+        badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300';
+        badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse-soft"></span> جلسة نشطة';
+        btnStart.disabled = true;
+        btnEnd.disabled = false;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300';
+        badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-slate-500"></span> منتهية / غير نشطة';
+        btnStart.disabled = false;
+        btnEnd.disabled = true;
+      }
+
+      // Filter events strictly for THIS room
+      const roomEvents = loadAllEvents().filter(ev => ev.room_code === state.roomCode);
+
+      const allowedCount = roomEvents.filter(e => e.type === 'allowed').length;
+      const checkinCount = roomEvents.filter(e => e.type === 'checkin').length;
+      const exitCount = roomEvents.filter(e => e.type === 'exit').length;
+
+      document.getElementById('stat-total').textContent = roomEvents.length;
+      document.getElementById('stat-allowed').textContent = allowedCount;
+      document.getElementById('stat-checkin').textContent = checkinCount;
+      document.getElementById('stat-exit').textContent = exitCount;
+
+      const listEl = document.getElementById('teacher-logs-list');
+      if (roomEvents.length === 0) {
+        listEl.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-12 text-center text-slate-500">
+            <svg class="h-10 w-10 mb-2 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <p class="text-sm font-medium">لا توجد أحداث مسجّلة في هذه الغرفة بعد.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const typeStyles = {
+        allowed: {
+          wrap: 'border-emerald-500/25 bg-emerald-500/5',
+          badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          label: 'تنقل مصرح'
+        },
+        checkin: {
+          wrap: 'border-cyan-500/25 bg-cyan-500/5',
+          badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+          label: 'تأكيد حضور'
+        },
+        exit: {
+          wrap: 'border-rose-500/30 bg-rose-500/10',
+          badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+          label: 'خروج غير مصرح'
+        },
+        admin: {
+          wrap: 'border-amber-500/25 bg-amber-500/5',
+          badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          label: 'إجراء إداري'
+        }
+      };
+
+      listEl.innerHTML = roomEvents.map(ev => {
+        const st = typeStyles[ev.type] || typeStyles.allowed;
+        return `
+          <div class="rounded-xl border ${st.wrap} p-3 transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2">
+                <span class="rounded-md border ${st.badge} px-2 py-0.5 text-[11px] font-bold">${st.label}</span>
+                <span class="text-sm font-bold text-slate-100">${escapeHtml(ev.actor_name)}</span>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">${formatTime(ev.created_at)}</span>
+            </div>
+            <p class="text-xs text-slate-300">${escapeHtml(ev.message)}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Start Session (Teacher Only)
+    document.getElementById('btn-start-session').addEventListener('click', () => {
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+      if (!room) return;
+
+      room.is_active = true;
+      room.session_id = generateId();
+      room.started_at = new Date().toISOString();
+      saveSessions(sessions);
+
+      logEvent({
+        roomCode: state.roomCode,
+        sessionId: room.session_id,
+        actorRole: 'teacher',
+        actorName: state.userName,
+        type: 'admin',
+        message: 'تم بدء الجلسة الصفية (مفتوحة الآن لانضمام الطالبات)'
+      });
+      showToast('تم بدء الجلسة بنجاح');
+    });
+
+    // End Session (Teacher Only)
+    document.getElementById('btn-end-session').addEventListener('click', () => {
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+      if (!room) return;
+
+      room.is_active = false;
+      room.ended_at = new Date().toISOString();
+      saveSessions(sessions);
+
+      logEvent({
+        roomCode: state.roomCode,
+        sessionId: room.session_id,
+        actorRole: 'teacher',
+        actorName: state.userName,
+        type: 'admin',
+        message: 'تم إنهاء الجلسة الصفية وإغلاق دخول الطالبات'
+      });
+      showToast('تم إنهاء الجلسة');
+    });
+
+    // Protected Log Clear Modal (Teacher Only + PIN required)
+    const modalClear = document.getElementById('modal-clear-pin');
+    const clearPinError = document.getElementById('clear-pin-error');
+    const clearPinInput = document.getElementById('confirm-clear-pin-input');
+
+    document.getElementById('btn-open-clear-modal').addEventListener('click', () => {
+      document.getElementById('modal-clear-room-code').textContent = state.roomCode;
+      clearPinInput.value = '';
+      clearPinError.classList.add('hidden');
+      modalClear.classList.remove('hidden');
+      modalClear.classList.add('flex');
+      setTimeout(() => clearPinInput.focus(), 100);
+    });
+
+    document.getElementById('btn-cancel-clear').addEventListener('click', () => {
+      modalClear.classList.add('hidden');
+      modalClear.classList.remove('flex');
+    });
+
+    document.getElementById('form-confirm-clear').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+      if (!room || clearPinInput.value.trim() !== room.pin) {
+        clearPinError.textContent = 'رمز الحماية PIN غير صحيح. لم يتم مسح السجل.';
+        clearPinError.classList.remove('hidden');
+        return;
+      }
+
+      // Clear ONLY current room events
+      const remaining = loadAllEvents().filter(ev => ev.room_code !== state.roomCode);
+      saveAllEvents(remaining);
+
+      modalClear.classList.add('hidden');
+      modalClear.classList.remove('flex');
+      renderTeacherDashboard();
+      showToast('تم مسح سجل هذه الغرفة فقط بنجاح');
+    });
+
+    // Sync teacher dashboard across browser tabs using localStorage events
+    window.addEventListener('storage', (e) => {
+      if (state.role === 'teacher' && (e.key === STORAGE_KEY_EVENTS || e.key === STORAGE_KEY_SESSIONS)) {
+        renderTeacherDashboard();
+      }
+    });
+
+    // ==================== Teacher AI Assistant (Gemini API) ====================
+    const aiChatMessages = document.getElementById('ai-chat-messages');
+    const aiChatInput = document.getElementById('ai-chat-input');
+    const btnAiSend = document.getElementById('btn-ai-send');
+
+    document.querySelectorAll('.ai-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aiChatInput.value = btn.getAttribute('data-ai-prompt');
+        aiChatInput.focus();
+      });
+    });
+
+    function appendAiMessage(role, text) {
+      const div = document.createElement('div');
+      if (role === 'user') {
+        div.className = 'mr-6 rounded-xl rounded-tl-none bg-indigo-600/20 border border-indigo-500/30 p-3 text-sm text-indigo-100';
+      } else {
+        div.className = 'ml-4 rounded-xl rounded-tr-none bg-slate-800/80 border border-slate-700/70 p-3 text-sm text-slate-200 leading-relaxed whitespace-pre-wrap';
+      }
+      div.textContent = text;
+      aiChatMessages.appendChild(div);
+      aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+      return div;
+    }
+
+    async function callTeacherAI(userQuery) {
+      const systemPrompt =
+        'أنت مساعد تعليمي ذكي داخل «منصة توازن» للمعلمات. أجب باللغة العربية بأسلوب واضح ومنظّم ومختصر. ساعد المعلمة في توليد ألعاب صفية سريعة أو تلخيص الدروس بنقاط سهلة.';
+      const apiKey = ""; // Leave empty so Canvas/environment injects it when available
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error('API Error');
+          const result = await response.json();
+          const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+        } catch {
+          if (i === delays.length) break;
+          await new Promise(res => setTimeout(res, delays[i]));
+        }
+      }
+
+      // Friendly fallback if offline or API key not provided
+      return `إليكِ مقترح سريع لطلبك («${userQuery}»):\n\n1. التمهيد (دقيقتان): اطرحي سؤالاً تشويقياً مرتبطاً بالحياة اليومية.\n2. نشاط تفاعلي سريع (3 دقائق): قسّمي الطالبات إلى ثنائيات، ولكل ثنائي مهمة استخراج فكرة رئيسية واحدة.\n3. التقييم الختامي: اختاري طالبتين للمشاركة مع تشجيع فوري.\n\n(ملاحظة: يتم عرض رد تجريبي محلي لعدم توفر اتصال مباشر بمفتاح Gemini API حالياً).`;
+    }
+
+    document.getElementById('form-ai-chat').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const query = aiChatInput.value.trim();
+      if (!query) return;
+
+      aiChatInput.value = '';
+      appendAiMessage('user', query);
+      const loadingBubble = appendAiMessage('assistant', 'جارٍ إعداد المقترح التعليمي...');
+      btnAiSend.disabled = true;
+
+      const reply = await callTeacherAI(query);
+      loadingBubble.textContent = reply;
+      btnAiSend.disabled = false;
+    });
+
+    // ==================== Student Tracking & Grace Window ====================
+    function triggerResourceNavigation(resourceName, url) {
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+
+      // Activate 5-second grace window to suppress false exit warnings
+      state.allowExitUntil = Date.now() + 5000;
+      state.lastResourceOpened = resourceName;
+
+      logEvent({
+        roomCode: state.roomCode,
+        sessionId: room?.session_id,
+        actorRole: 'student',
+        actorName: state.userName,
+        type: 'allowed',
+        message: `تنقل مصرح: فتح ${resourceName}`
+      });
+
+      // Show grace countdown banner
+      const banner = document.getElementById('grace-window-banner');
+      const nameEl = document.getElementById('grace-resource-name');
+      const secEl = document.getElementById('grace-seconds');
+      const reminderBar = document.getElementById('return-reminder-bar');
+
+      nameEl.textContent = resourceName;
+      document.getElementById('last-resource-opened').textContent = resourceName;
+      banner.classList.remove('hidden');
+      reminderBar.classList.add('hidden');
+
+      clearInterval(state.graceTimer);
+      let remaining = 5;
+      secEl.textContent = remaining;
+      state.graceTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(state.graceTimer);
+          banner.classList.add('hidden');
+          reminderBar.classList.remove('hidden');
+        } else {
+          secEl.textContent = remaining;
+        }
+      }, 1000);
+
+      // Open resource safely in a new tab
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    document.querySelectorAll('.resource-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const name = btn.getAttribute('data-resource-name');
+        const url = btn.getAttribute('data-resource-url');
+        triggerResourceNavigation(name, url);
+      });
+    });
+
+    function confirmReturnFromResource() {
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+      const resource = state.lastResourceOpened || 'المصدر التعليمي';
+
+      clearInterval(state.graceTimer);
+      document.getElementById('grace-window-banner').classList.add('hidden');
+      document.getElementById('return-reminder-bar').classList.add('hidden');
+
+      logEvent({
+        roomCode: state.roomCode,
+        sessionId: room?.session_id,
+        actorRole: 'student',
+        actorName: state.userName,
+        type: 'allowed',
+        message: `عودة مؤكدة من ${resource}`
+      });
+      showToast('تم تسجيل عودتك من المصدر بنجاح');
+    }
+
+    document.getElementById('btn-confirm-return').addEventListener('click', confirmReturnFromResource);
+    document.getElementById('btn-confirm-return-alt').addEventListener('click', confirmReturnFromResource);
+
+    // Tab switch / Exit detection with Grace Window filtering
+    let lastExitLoggedAt = 0;
+    function handlePotentialExit(reason) {
+      if (state.role !== 'student') return;
+
+      const now = Date.now();
+      // Suppress red warning if inside approved grace window
+      if (now <= state.allowExitUntil) {
+        return;
+      }
+
+      // Debounce duplicate blur + visibilitychange events within 3 seconds
+      if (now - lastExitLoggedAt < 3000) return;
+      lastExitLoggedAt = now;
+
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+      logEvent({
+        roomCode: state.roomCode,
+        sessionId: room?.session_id,
+        actorRole: 'student',
+        actorName: state.userName,
+        type: 'exit',
+        message: `خروج / تبديل شاشة غير مصرح (${reason})`
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        handlePotentialExit('إخفاء التبويب');
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      handlePotentialExit('مغادرة نافذة المتصفح');
+    });
+
+    // ==================== Student Periodic Check-In Alerts ====================
+    const modalCheckin = document.getElementById('modal-checkin');
+
+    function showCheckInModal() {
+      if (state.role !== 'student') return;
+      modalCheckin.classList.remove('hidden');
+      modalCheckin.classList.add('flex');
+    }
+
+    function startStudentCheckInTimer() {
+      stopStudentCheckInTimer();
+      // Periodic alert every 3 minutes during active session
+      state.checkInInterval = setInterval(showCheckInModal, 180000);
+    }
+
+    function stopStudentCheckInTimer() {
+      if (state.checkInInterval) {
+        clearInterval(state.checkInInterval);
+        state.checkInInterval = null;
+      }
+    }
+
+    document.getElementById('btn-trigger-checkin').addEventListener('click', showCheckInModal);
+
+    document.getElementById('btn-checkin-confirm').addEventListener('click', () => {
+      modalCheckin.classList.add('hidden');
+      modalCheckin.classList.remove('flex');
+
+      const sessions = loadSessions();
+      const room = sessions[state.roomCode];
+      logEvent({
+        roomCode: state.roomCode,
+        sessionId: room?.session_id,
+        actorRole: 'student',
+        actorName: state.userName,
+        type: 'checkin',
+        message: 'تأكيد حضور: الطالبة متواجدة ومتابعة للدرس'
+      });
+      showToast('تم تسجيل تأكيد حضورك بنجاح');
+    });
+
+    // Initial View
+    switchView('login');
+  </script>
+</body>
+</html>
